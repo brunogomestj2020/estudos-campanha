@@ -1,0 +1,16 @@
+{
+  "name": "Estudos e Revisitas · Fundão",
+  "short_name": "Estudos",
+  "description": "Estudos bíblicos e revisitas da Campanha de Pregação em Recife",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#011F52",
+  "theme_color": "#011F52",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
