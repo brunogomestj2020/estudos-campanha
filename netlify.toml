@@ -12,7 +12,17 @@
     X-Frame-Options = "DENY"
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains"
+    # Só carrega código do próprio site, da biblioteca do Supabase e da biblioteca de PDF; só conversa com o Supabase.
+    # Efeito colateral bom: o selo "Powered by Netlify" do plano gratuito não aparece.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+
+# A imagem da pré-visualização do link pode ficar em cache por um dia.
+[[headers]]
+  for = "/og.jpg"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/manifest.webmanifest"

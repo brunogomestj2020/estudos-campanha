@@ -16,6 +16,16 @@ create table if not exists public.estudos_membros (
   criado_em timestamptz not null default now(),
   primary key (congregacao_id, user_id)
 );
+-- Nome de usuário de quem entra sem e-mail (por dentro, a conta fica como usuario@estudos.invalid).
+alter table public.estudos_membros add column if not exists login text not null default '';
+
+-- Usada só pela função de acessos (com a chave de serviço): acha a conta de um nome de usuário.
+create or replace function public.estudos_user_id_por_email(e text) returns uuid
+language sql stable security definer set search_path = public, auth as $$
+  select id from auth.users where lower(email) = lower(e) limit 1
+$$;
+revoke all on function public.estudos_user_id_por_email(text) from public, anon, authenticated;
+grant execute on function public.estudos_user_id_por_email(text) to service_role;
 
 -- Irmãos que dão continuidade. publicador_id liga o irmão ao cadastro do Relatórios (privilégios e grupo vêm de lá).
 create table if not exists public.estudos_irmaos (

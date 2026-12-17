@@ -3,7 +3,8 @@
 O site usa o **mesmo projeto do Supabase do Relatórios de Congregação**. Assim:
 
 - os irmãos que dão continuidade vêm direto dos publicadores do Relatórios (nome, grupo e privilégios);
-- você entra com o mesmo e-mail e senha do Relatórios.
+- você entra com o mesmo e-mail e senha do Relatórios;
+- quem você cadastrar aqui entra só com **nome de usuário e senha**, sem e-mail.
 
 O que este site cria no banco é separado: tabelas e funções novas, todas começando com `estudos_`. Nada do Relatórios é alterado.
 
@@ -41,7 +42,7 @@ Você já tem tudo configurado por causa do Relatórios, então são só 5 passo
 2. Cole `https://estudoscampanha.netlify.app/**` e salve.
 3. **Não mude o Site URL.** Ele continua sendo o do Relatórios.
 
-Isso faz os e-mails de convite e de "Esqueci a senha" pedidos por este site abrirem este site, e não o Relatórios.
+Isso faz o e-mail de "Esqueci a senha" pedido por este site abrir este site, e não o Relatórios. Só vale para quem entra com e-mail (as contas do Relatórios).
 
 ---
 
@@ -85,6 +86,8 @@ Isso faz os e-mails de convite e de "Esqueci a senha" pedidos por este site abri
    - Sem isso, o link de leitura não abre para ninguém e o site não instala como aplicativo.
 8. **Teste:** abra `https://estudoscampanha.netlify.app/api/config`. Deve aparecer um texto com `url` e `anonKey` preenchidos.
 
+**Sobre a marca d'água do Netlify:** este site não mostra aquele selo no canto, igual ao Pastoreios. O `netlify.toml` tem uma regra de segurança que só deixa carregar código do próprio site, e o selo vem de fora. Se um dia ele aparecer, confira se o `netlify.toml` foi enviado ao GitHub.
+
 ---
 
 ## 5. Primeiro acesso
@@ -99,18 +102,21 @@ Isso faz os e-mails de convite e de "Esqueci a senha" pedidos por este site abri
 
 ## 6. Dar acesso a outras pessoas
 
-Em **Compartilhar → Quem pode registrar**, informe nome, e-mail e perfil:
+Em **Compartilhar → Quem pode registrar → Criar acesso**, preencha:
 
-- **Auxiliar:** registra, importa do WhatsApp, atualiza a situação e registra voltas. Não apaga registros e não vê a página Compartilhar.
-- **Responsável:** tudo.
+- **Nome** da pessoa.
+- **Nome de usuário**, por exemplo `maria.silva`. O site sugere um a partir do nome. Use letras minúsculas sem acento, números, ponto, hífen ou _.
+- **Senha:** escreva uma ou toque em **Gerar**.
+- **Perfil:**
+  - **Auxiliar:** registra, importa do WhatsApp, atualiza a situação e registra voltas. Não apaga registros e não vê a página Compartilhar.
+  - **Responsável:** tudo.
 
-Ter acesso aqui **não dá acesso ao Relatórios**. Os auxiliares entram só com e-mail e senha, sem aplicativo autenticador. O código só é pedido para quem já ativou o aplicativo no Relatórios.
+Ninguém recebe e-mail. Depois de criar, o site mostra o usuário e a senha, com botões para **Copiar** e **Enviar pelo WhatsApp**. Com "Pedir para a pessoa trocar a senha" marcado, no primeiro acesso ela cria a própria senha.
 
-> **Atenção, igual ao Relatórios:** o envio de e-mails padrão do Supabase só entrega para os membros da sua equipe no Supabase. Para dar acesso a outras pessoas:
-> - **Mais simples:** no Supabase, em **Authentication → Users → Add user**, crie a pessoa com **Auto Confirm User** e uma senha provisória, e passe a senha a ela. Depois, no site, use **Dar acesso** com o mesmo e-mail: o sistema só libera o acesso, sem enviar e-mail. Ela pode trocar a senha depois com "Esqueci a senha".
-> - **Com convite por e-mail:** se você já configurou um serviço de e-mail (SMTP) para o Relatórios, ele vale aqui também.
->
-> O texto do e-mail de convite é o mesmo do Relatórios, porque o projeto é um só. Se quiser, troque por um texto que sirva para os dois sites em **Authentication → Emails**.
+- **A pessoa esqueceu a senha?** Na lista, toque no botão de seta circular ao lado dela e crie uma senha nova.
+- Ter acesso aqui **não dá acesso ao Relatórios**.
+- Quem é cadastrado aqui entra sem aplicativo autenticador. O código só é pedido para quem já ativou o aplicativo no Relatórios.
+- Por dentro, o Supabase guarda a conta como `usuario@estudos.invalid`. Ela aparece assim em **Authentication → Users**. Ninguém recebe nada nesse endereço.
 
 ---
 
@@ -147,11 +153,13 @@ Em **Compartilhar → Link de leitura**:
 | O que aparece | O que fazer |
 |---|---|
 | "Não consegui conectar" ao abrir o site | As variáveis do Netlify faltam ou estão erradas (passo 4.3). Corrija e faça um novo deploy (passo 4.6). |
-| "E-mail ou senha incorretos" | Use o mesmo e-mail do Relatórios, ou "Esqueci a senha". |
-| "Ainda sem acesso" depois de entrar | A pessoa entrou, mas ninguém deu acesso a ela. Use **Compartilhar → Dar acesso** com o e-mail dela. |
+| "Usuário ou senha incorretos" | Quem foi cadastrado aqui: confira o nome de usuário, ou peça ao responsável uma senha nova. Administradores do Relatórios: use o e-mail de lá, ou "Esqueci a senha". |
+| "Ainda sem acesso" depois de entrar | A pessoa entrou, mas ninguém deu acesso a ela. Crie o acesso dela em **Compartilhar → Criar acesso**. |
 | Você não aparece como responsável | Confira se você é **administrador** da congregação no Relatórios (tela Usuários de lá). |
 | Os irmãos do Relatórios não aparecem | Rode o `estudos.sql` de novo (passo 1) e recarregue o site. |
-| O e-mail de convite ou de "Esqueci a senha" abre o Relatórios | Falta o endereço do passo 2. |
-| O e-mail de convite não chega | Veja o aviso do passo 6. |
+| O e-mail de "Esqueci a senha" abre o Relatórios | Falta o endereço do passo 2. |
+| Ao criar acesso: "O nome de usuário … já existe" | Outra pessoa já usa esse nome, aqui ou num site do mesmo Supabase. Escolha outro, por exemplo com o sobrenome. |
+| Ao criar acesso: "Só o responsável cria acessos" | Saia e entre de novo. Se a sua conta tem aplicativo autenticador, o código precisa ter sido confirmado neste aparelho. |
 | O link de leitura diz que não funciona mais | O responsável gerou um link novo. Peça o atualizado. |
+| Aparece o selo do Netlify no canto | O `netlify.toml` não foi para o GitHub, ou está antigo. Envie de novo. |
 | Página do Netlify com robô ou "Log in with a different user" | A proteção do Netlify está ligada. Desligue (passo 4.7). |

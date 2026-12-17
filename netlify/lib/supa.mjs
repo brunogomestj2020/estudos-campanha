@@ -4,6 +4,23 @@ export const env = k => (globalThis.Netlify?.env?.get?.(k)) ?? process.env[k];
 export const SUPA = () => { const u = (env('SUPABASE_URL') || '').trim(); try { return new URL(u).origin; } catch { return u; } };
 export const ANON = () => env('SUPABASE_ANON_KEY');
 export const SERVICE = () => env('SUPABASE_SERVICE_ROLE_KEY');
+// O login de quem é cadastrado aqui é um nome de usuário. Por dentro, o Supabase guarda como e-mail:
+// usuario@estudos.invalid (ninguém recebe nada nesse endereço). Quem já tem conta no Relatórios entra com o e-mail de lá.
+export const DOMINIO = () => (env('LOGIN_DOMINIO') || 'estudos.invalid').trim().toLowerCase();
+export const emailDoLogin = login => `${String(login).trim().toLowerCase()}@${DOMINIO()}`;
+export const LOGIN_OK = /^[a-z0-9._-]{3,30}$/;
+
+// Contas de login (API de administração do Supabase Auth).
+export async function authAdmin(path, method = 'GET', body) {
+  const r = await fetch(`${SUPA()}/auth/v1/admin/${path}`, {
+    method,
+    headers: { apikey: SERVICE(), Authorization: `Bearer ${SERVICE()}`, 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const dados = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(dados.msg || dados.message || dados.error_description || dados.error || `Erro ${r.status} no login`);
+  return dados;
+}
 
 export const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
