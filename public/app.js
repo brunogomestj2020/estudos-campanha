@@ -1206,25 +1206,26 @@ function dataTexto(t){
 const EMOJI_ROT = [[/^(📍|🏠|🏡|🏘️?|🗺️?)/u, 'Endereço: '], [/^(📞|☎️?|📱|📲)/u, 'Telefone: '], [/^(👤|🙋‍?♀?♂?️?|👩|👨|🧑)/u, 'Nome: '], [/^(📖|📚|📘|📗|📕|📙)/u, 'Publicação: '], [/^(🤝|👥|👫|👬|👭)/u, 'Companheiro: '], [/^(📝|🗒️?|✍️?|💬)/u, 'Obs: '], [/^(📅|🗓️?|📆)/u, 'Data: '], [/^(🔖|📌)/u, 'Ref: ']];
 const ROTULOS = [
   [/^(nome|morador[a]?|pessoa|interessad[oa]|estudante|contato nome|sr\.?|sra\.?)$/, 'nome'],
-  [/^(end\.?|ender[eç]o|endere[cç]o|rua|local|onde|resid[eê]ncia|casa|av\.?|avenida)$/, 'endereco'],
+  [/^(end\.?|ender[eç]o|endere[cç]o|rua|local|localiza[cç][aã]o|localizacao|onde|resid[eê]ncia|casa|av\.?|avenida|mora em|mora na)$/, 'endereco'],
   [/^(bairro)$/, 'bairro'],
   [/^(ref\.?|refer[eê]ncia|ponto de refer[eê]ncia|ponto|pto\.? ref\.?|perto de)$/, 'referencia'],
   [/^(tel\.?|telefone|fone|cel\.?|celular|whats|whatsapp|zap|contato|n[uú]mero|wpp)$/, 'telefone'],
-  [/^(obs\.?|observa[cç][aã]o|observa[cç][oõ]es|detalhes?|nota|anota[cç][aã]o|assunto|coment[aá]rio)$/, 'obs'],
+  [/^(obs\.?|observa[cç][aã]o|observa[cç][oõ]es|detalhes?|nota|anota[cç][aã]o|assunto|coment[aá]rio|resumo|relato|conversa|hist[oó]rico)$/, 'obs'],
   [/^(publica[cç][aã]o|pub\.?|publ\.?|material|livro|brochura|usou|usado|usamos|deixamos|deixou)$/, 'publicacao'],
-  [/^(companheir[oa]s?|acompanhante|irm[aã]o?|quem vai|quem continua|respons[aá]vel|dirigente|publicador[a]?|com quem|continua com|com|irm[aã]o respons[aá]vel)$/, 'companheiro'],
-  [/^(data|dia|quando)$/, 'data'],
+  [/^(companheir[oa]s?|parceir[oa]|acompanhante|irm[aã]o?|quem vai|quem continua|respons[aá]vel|dirigente|publicador[a]?|com quem|continua com|com|irm[aã]o respons[aá]vel)$/, 'companheiro'],
+  [/^(data|dia|quando|data da visita|data do contato|data da conversa|visita|visitad[oa] em)$/, 'data'],
   [/^(tipo|categoria)$/, 'tipo']
 ];
-const RE_TIPO = /^(estudos?(?:\s+b[ií]blicos?)?|eb|revisitas?|rv|retorno)\b\s*[:\-–—!.]*\s*/i;
-const RE_TEL = /(?:\+?55\s*)?\(?\b\d{2}\)?\s*9?\s*\d{4}[\s.\-]?\d{4}\b|\b9\s?\d{4}[\s.\-]?\d{4}\b/;
+const RE_TIPO = /^(estudos?(?:\s+b[ií]blicos?)?|eb|revisitas?|rv|retorno)\b\s*(?:n[º°o]?\.?\s*)?(?:\d{1,3}\b)?\s*[:\-–—!.)]*\s*/i;
+const RE_TEL = /(?:\+?55\s*)?\(?\b\d{2}\)?[\s.]*(?:9\s*)?\d{4,5}[\s.\-]?\d{4}\b|\b9\s?\d{4}[\s.\-]?\d{4}\b/;
 const RE_END = /^(rua|r\.|av\.?|avenida|travessa|tv\.?|trav\.?|estrada|est\.|pra[çc]a|p[çc]a\.?|alameda|al\.|beco|vila|conj\.?|conjunto|cond\.?|condom[ií]nio|edf\.?|edif[ií]cio|bloco|bl\.?|apto?\.?|apartamento|quadra|qd\.?|lote|c[oó]rrego|rodovia|largo|ladeira|passagem|loteamento|s[ií]tio)\b/i;
 const RE_NUM_END = /\b(n[º°o]\.?\s?\d+|\d{1,5}\s*(,|-|–)?\s*(casa|apto?|bl|fundos|frente|a|b)?\b)/i;
-const RE_REF = /\b(perto|pr[oó]xim[oa]|em frente|na frente|ao lado|vizinh[oa]|ref\.?|esquina|depois d[aoe]|atr[aá]s d[aoe]|defronte|antes d[aoe])\b/i;
+const RE_REF = /\b(perto|pr[oó]xim[oa]|pr[oó]x\b\.?|em frente|na frente|ao lado|vizinh[oa]|ref\.?|esquina|depois d[aoe]|atr[aá]s d[aoe]|defronte|antes d[aoe]|colad[oa])\b/i;
 const RE_CAB = /(revisitas|estudos|lista|segue|seguem|bom dia|boa tarde|boa noite|ol[aá]|irm[aã]os|campanha|de hoje|de ontem|da semana|da manh[aã]|da tarde|graças|gl[oó]ria|resultado)/i;
 const PUBS = [[/seja feliz/i, 'Seja Feliz para Sempre!'], [/desfrute/i, 'Desfrute a Vida para Sempre!'], [/ame as pessoas/i, 'Ame as Pessoas'], [/tratado|folheto/i, 'Tratado'], [/convite/i, 'Convite da campanha'], [/v[ií]deo/i, 'Vídeo do JW.ORG'], [/sentinela/i, 'A Sentinela'], [/despertai/i, 'Despertai!'], [/brochura/i, 'Brochura'], [/\blivro\b/i, 'Livro']];
 function limparLinha(l){
   let t = l.replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g, '').trim();
+  if((t.match(/["“”]/g) || []).length % 2 === 1) t = /^["“”]/.test(t) ? t.replace(/^["“”]\s*/, '') : t.replace(/\s*["“”]$/, '');
   for(const [re, rot] of EMOJI_ROT) if(re.test(t)){ t = rot + t.replace(re, '').replace(/^[\s:\-–]+/, ''); break; }
   return t.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/[*_~]/g, '').replace(/\s+/g, ' ').trim();
 }
@@ -1245,9 +1246,9 @@ function blocos(linhas){
   const bs = []; let b = [];
   const fecha = () => { if(b.some(x => x)) bs.push(b); b = []; };
   linhas.forEach(l => {
-    if(!l.trim()){ fecha(); return; }
+    if(!/[0-9A-Za-zÀ-ÿ]/.test(l)){ fecha(); return; }
     const num = l.match(/^\s*\(?(\d{1,2})\s*[).\-–]\s+(.*)$/);
-    if(num && !RE_TEL.test(l.slice(0, 14))){ fecha(); b.push(num[2]); return; }
+    if(num && !RE_TEL.test(l.slice(0, 14))){ fecha(); b.push(num[2]); b.num = true; return; }
     if(/^\s*(nome|👤)\s*:/i.test(l) && b.some(x => /^\s*(nome|👤)/i.test(x))) fecha();
     b.push(l);
   });
@@ -1265,70 +1266,195 @@ function lerNome(t){
   if(extra && !RE_PARENTE.test(extra)) return { base, nome: base + ' (' + extra + ')', extra: '' };
   return { base, nome: base, extra: extra ? extra[0].toUpperCase() + extra.slice(1) : '' };
 }
-function extrair(linhas, msg){
+// Frases: corta nos pontos, mas não em abreviações ("D. Joana", "no. 285", "Exp. Jamil", "De. 6:6").
+const ABREV = /(^|[\s(])(D|R|Sr|Sra|Dr|Dra|Av|Exp|Sta|Sto|Pr[oó]x|N|No|Nº|Pg|Obs|Ref|Tel|End|Apto?|Qd|Bl|Ir|Irm|Cong|Prof|Profa|Tv|Trav|Lt|Cap|Sal|Sl|De|Dt|Jo|Mt|Mc|Lc|Is|Gn|G[eê]n|Ex|Rm|Pv|Ec|Hb|Tg|Ap|Ef|Fp|Cl|Col|Jr)\.(?=\s)/gi;
+function frases(t){
+  const p = t.replace(ABREV, '$1$2\u2024').replace(/([.!?])(\s*\.)+/g, '$1').replace(/([.!?])(?=[A-ZÀ-Ú])/g, '$1 ');
+  return p.split(/(?<=[.!?…])\s+/).map(x => x.replace(/\u2024/g, '.').trim()).filter(x => /[0-9A-Za-zÀ-ÿ]/.test(x));
+}
+// Quem continua ("Passei para Taynara") e quem foi junto ("Saí com Letícia", "Trabalhei com Nazarene").
+const NOME_IR = '(?:(?:a|o|irm[aã]o?|irm\\.|ir\\.)\\s+)?([A-ZÀ-Ý][a-zà-ÿ]+(?:\\s+(?:d[aeo]s?\\s+)?[A-ZÀ-Ý][a-zà-ÿ]+)?)';
+const RE_PASSEI = new RegExp('\\b[Pp]assei\\s+(?:(?:o|a)\\s+(?:contato|estudo|endere[cç]o|revisita|n[uú]mero)\\s+(?:dela|dele)?\\s*)?(?:para|pra|pro|p\\/)\\s+' + NOME_IR + '\\.?', 'g');
+const RE_PASSEI_PRON = /\b[Pp]assei\s+(?:para|pra)\s+(?:ela|ele)\b\.?/g;
+const RE_JUNTO = new RegExp('\\b(?:[Ss]a[ií]|[Ff]ui|[Tt]rabalhei|[Ee]stive|[Ee]stava|[Ff]omos|[Ee]st[aá]vamos)\\s+com\\s+' + NOME_IR + '\\.?', 'g');
+function lerPassagem(linhas){
+  const q = { continua: '', junto: '', paraJunto: false };
+  const ler = t => {
+    let m; RE_PASSEI.lastIndex = 0; while((m = RE_PASSEI.exec(t))) q.continua = q.continua || m[1];
+    RE_JUNTO.lastIndex = 0; while((m = RE_JUNTO.exec(t))) q.junto = q.junto || m[1];
+    if(RE_PASSEI_PRON.test(t)) q.paraJunto = true; RE_PASSEI_PRON.lastIndex = 0;
+    return t.replace(RE_PASSEI, ' ').replace(RE_JUNTO, ' ').replace(RE_PASSEI_PRON, ' ').replace(/\s+e\s+(?=[\s.,)]|$)/g, ' ');
+  };
+  const limpas = linhas.map(l => ler(l.replace(/\(([^)]*)\)/g, (m, d) => /\b(com|passei)\b/i.test(d) ? (ler(d), ' ') : m)).replace(/\s{2,}/g, ' ').replace(/\s+([.,;])/g, '$1'));
+  return { q, limpas };
+}
+const RE_BAIRRO = /^(?:[áa]gua fria|fund[aã]o|beberibe|porto da madeira|alto santa terezinha|alto do pascoal|bomba do hemet[eé]rio|arruda|campo grande|cajueiro|linha do tiro|peixinhos|dois unidos|alto jos[eé] bonif[aá]cio|encruzilhada|hip[oó]dromo|rosarinho|torre[aã]o|vasco da gama|paulista|olinda)$/i;
+const RE_REF_INI = /^(?:(?:mora|fica|casa|[ée])\s+)?(?:perto|pr[oó]xim[oa]|pr[oó]x\b|em frente|na frente|ao lado|vizinh[oa]|na esquina|esquina|depois d[aoe]|atr[aá]s d[aoe]|defronte|antes d[aoe]|colad[oa]|junto d[aoe])/i;
+const RE_REF_CASA = /^(?:casa sem n[uú]mero|(?:primeira|segunda|terceira|quarta|quinta|sexta|[uú]ltima|pen[uú]ltima)\s+casa\b|(?:casa|port[aã]o|muro|pr[eé]dio)\s+(?:de|com|d[ao]|amarel[oa]|azul|verde|branc[oa]|rosa|vermelh[oa]|laranja|cinza)\b)/i;
+const NAO_NOME = /^(jovem|ela|ele|eles|elas|mas|e|eu|n[oó]s|hoje|ontem|aqui|ali|l[aá]|depois|tem|tinha|mora|morava|fica|li|lemos|leu|deixei|deixamos|deixou|falei|falamos|mostrei|mostramos|disse|perdeu|usei|agora|sentad[oa]|idos[oa]|jovem|mocinha|mo[cç]a|rapaz|senhora|senhor|casa|rua|obs|tel|evang[eé]lic[oa]|cat[oó]lic[oa]|acredita|considerei|apresentei|apresenta[cç][aã]o|estava|est[aá]|n[aã]o|sim|muito|aceitou|gosta|ama|prefere|frequentava|frequenta|voltar|voltamos|conversei|enfatizei|ficou|teve|trabalha|dona da|dono do|da|do|de|na|no|em|por|para|pra|com|sem|bom|boa|ol[aá])$/i;
+// Parece nome de gente? "Renilda", "D. Joana", "Ligia Ferreira". Devolve o nome arrumado.
+function nomeParece(t){
+  const s0 = String(t || '').replace(/[.!]+$/, '').replace(/^d\.?\s+(?=[A-ZÀ-Ý])/i, 'Dona ').trim();
+  const nm = lerNome(s0); if(!nm) return null;
+  const ws = nm.base.split(/\s+/);
+  if(ws.length > 5 || ws[0].length < 2 || NAO_NOME.test(ws[0]) || (ws.length > 1 && NAO_NOME.test(ws[0] + ' ' + ws[1]))) return null;
+  if(!ws.every(w => /^(d[aeo]s?|e|o|a|marido|esposa|esposo|mulher|filh[oa]s?|m[aã]e|pai|net[oa]s?|sogr[oa]|namorad[oa])$/.test(w) || /^[A-ZÀ-Ý]/.test(w)) || !/^[A-ZÀ-Ý]/.test(ws[ws.length - 1])) return null;
+  if(RE_CAB.test(nm.base) || RE_BAIRRO.test(nm.base) || RE_END.test(nm.base)) return null;
+  return { nome: tituloNome(nm.nome), extra: nm.extra };
+}
+// Publicação citada em qualquer parte do texto.
+function pubDoTexto(t){
+  const s = semAcento(t);
+  if(/seja feliz/.test(s)) return /\blivro\b/.test(s) && !/brochura|revista/.test(s) ? 'Seja Feliz para Sempre! (livro)' : 'Seja Feliz para Sempre! (brochura)';
+  if(/brochura|revista seja/.test(s)) return 'Seja Feliz para Sempre! (brochura)';
+  if(/desfrute/.test(s)) return 'Desfrute a Vida para Sempre!';
+  if(/ame as pessoas/.test(s)) return 'Ame as Pessoas';
+  if(/convite/.test(s)) return 'Convite da campanha';
+  if(/tratado|folheto/.test(s)) return 'Tratado';
+  if(/sentinela/.test(s)) return 'A Sentinela';
+  if(/despertai/.test(s)) return 'Despertai!';
+  if(/video/.test(s)) return 'Vídeo do JW.ORG';
+  if(/\blivro\b/.test(s)) return 'Seja Feliz para Sempre! (livro)';
+  return '';
+}
+// Aceitou estudar? ("ela aceitou o estudo", "ofereci o estudo e ela aceitou", "fiquei de voltar para começar a revista")
+const RE_ACEITOU = /aceit\w*\s+(?:\S+\s+){0,2}?estud|estud\w*[^.!?]{0,40}?\baceit|come[cç]ar\s+(?:a|o)\s+(?:revista|brochura|estudo|livro)|quer\s+estudar|aceitou\s+estudar|iniciou\s+(?:o\s+)?estudo|iniciamos\s+(?:o\s+)?estudo|j[aá]\s+estuda/i;
+// Data escrita no meio do texto ("Saída do campo de domingo 19/12"), se não for de uma volta marcada.
+function dataNoTexto(t){
+  const re = /\b(\d{1,2}\/\d{1,2})(?:\/\d{2,4})?\b/g; let m;
+  while((m = re.exec(t))){
+    if(/(volt|retorn|marc|pr[oó]xim|agend|combin)[^.]{0,25}$/i.test(t.slice(Math.max(0, m.index - 30), m.index))) continue;
+    const d = dataTexto(m[1]);
+    if(d && d >= CAMP.ini && d <= hoje()) return d;
+  }
+  return '';
+}
+const RE_DESC_LOJA = /\b(?:tem|dono d[aoe]|dona d[aoe]|trabalha n[ao]|na|no)\s+(?:um|uma|a|o)?\s*(mercadinho|mercearia|lojinha|loja|banca|bar|barbearia|sal[aã]o|padaria|oficina|lanchonete|farm[aá]cia|bodega|quitanda)\b(?:\s*\(([^)]+)\))?/i;
+const RE_DESC_PESSOA = /\b(?:um|uma)\s+(senhora|senhor|jovem|rapaz|mo[cç]a|mocinha|idos[oa]|motorista|comerciante|vendedora?|barbeiro|professora?|estudante|casal)\b/i;
+const RE_SO_ROTULO = /^(resumo|obs\.?|observa[cç](?:[aã]o|[oõ]es)|detalhes|anota[cç][oõ]es|relato)\s*:?\s*$/i;
+
+function extrair(linhas, msg, ctx){
+  ctx = ctx || {};
   const r = { nome: '', tipo: '', data: '', endereco: '', referencia: '', telefone: '', publicacao: '', obs: [], companheiro: '', avisos: [], original: linhas.join('\n').trim() };
-  let temInfo = false, cabecalho = false;
+  let temInfo = false, cabecalho = false, inicio = !!ctx.inicio, primeiro = true, rotuloPub = false, origemData = '';
+  const juntarRef = v => { v = v.replace(/^(?:mora|fica)\s+/i, '').replace(/^[\s,;:\-–—.]+|[\s,;:\-–—.]+$/g, ''); if(v) r.referencia = r.referencia ? r.referencia + '; ' + v[0].toUpperCase() + v.slice(1) : v[0].toUpperCase() + v.slice(1); };
   // Endereço: o que vem depois de "perto de", "em frente" ou de um travessão vira ponto de referência.
   const addEnd = t => {
-    t = t.replace(/\{/g, '(').replace(/\}/g, ')');
+    t = t.replace(/\{/g, '(').replace(/\}/g, ')').replace(/[\s.]+$/, '');
     let rfP = '';
     const ip = t.indexOf('(');
     if(ip > 3 && /\)\s*$/.test(t)){
       rfP = t.slice(ip + 1).replace(/\)\s*$/, '').trim(); t = t.slice(0, ip).replace(/[\s,;\-–]+$/, '');
       const casa = rfP.match(/^(casa|apto?\.?|apartamento|bloco|bl\.?)\s*[\wÀ-ÿ]{1,4}(?=\s*(,|$))/i);
       if(casa){ t += ', ' + casa[0]; rfP = rfP.slice(casa[0].length).replace(/^[\s,;]+/, ''); }
-      if(rfP) rfP = rfP[0].toUpperCase() + rfP.slice(1);
     }
-    if(rfP) r.referencia = r.referencia ? r.referencia + '; ' + rfP : rfP;
+    if(rfP) juntarRef(rfP);
     const ref = t.match(RE_REF);
     let end = t, rf = '';
     if(ref && ref.index > 4){ end = t.slice(0, ref.index).replace(/[\s,;\-–]+$/, ''); rf = t.slice(ref.index); }
     else { const tr = t.split(/\s+[–—-]\s+/); if(tr.length > 1){ end = tr[0]; rf = tr.slice(1).join(' – '); } }
     r.endereco = r.endereco ? r.endereco + ', ' + end : end;
-    if(rf) r.referencia = r.referencia ? r.referencia + '; ' + rf : rf;
+    if(rf) juntarRef(rf);
   };
-  linhas.map(limparLinha).filter(Boolean).forEach((t, i) => {
+  // "Rua Rio Guaíba, 301, água fria. Li sal 37:29" → para no primeiro pedaço que parece frase.
+  const cortar = t => {
+    const ps = t.split(','); let end = ps[0], i = 1;
+    for(; i < ps.length; i++){ const q = ps[i].trim(); if(/^(?:n[º°o]?\.?\s*)?\d{1,5}[a-z]?\b/i.test(q) && !/\d{5}/.test(q) && q.split(/\s+/).length <= 8){ end += ', ' + q; continue; } if(!q || q.split(/\s+/).length > 4 || RE_VERBO.test(q) || /\d{5}/.test(q) || RE_REF_INI.test(q)) break; end += ', ' + q; }
+    return { end: end.trim(), resto: ps.slice(i).join(',').trim() };
+  };
+  // Um pedaço de texto sem rótulo. Devolve o que sobrou (vai para as observações).
+  const tratar = (seg, inteira) => {
+    let t = seg.trim().replace(/^[\s,;:\-–—.]+/, '');
+    if(!t) return '';
+    const tel = t.match(RE_TEL);
+    if(tel && digitos(tel[0]).length >= 8){ if(!r.telefone) r.telefone = digitos(tel[0]); temInfo = true; t = t.replace(tel[0], ' ').replace(/^[\s,;:\-–—.]+|[\s,;:\-–—]+$/g, '').replace(/\s{2,}/g, ' ').trim(); if(!t || /^\.?$/.test(t)) return ''; }
+    if(primeiro && !r.nome){
+      const m = t.match(/^([^,;:()]+?(?:\([^)]*\))?)(?:\s*[,;:]\s*|\s+[-–—]\s+|$)([\s\S]*)$/);
+      const nm = m && nomeParece(m[1]);
+      if(nm){ r.nome = nm.nome; if(nm.extra) r.obs.push(nm.extra); temInfo = true; t = m[2].trim(); if(!t) return ''; }
+    }
+    primeiro = false;
+    const cn = t.match(/^casa\s+(?:n[uú]mero|n[º°o]\.?|n\.)?\s*(\d+[a-z]?)\b[.,;]?\s*(.*)$/i);
+    if(cn){ r.endereco = r.endereco ? r.endereco + ', casa ' + cn[1] : 'Casa ' + cn[1]; temInfo = true; t = cn[2].trim(); if(!t) return ''; }
+    if(RE_END.test(t)){
+      const c = cortar(t); addEnd(c.end); temInfo = true;
+      if(!c.resto) return '';
+      if(RE_REF_INI.test(c.resto) || /^(fundos|frente|t[eé]rreo|primeiro andar|\d+[º°]? andar)\b/i.test(c.resto)){ const c2 = cortar(c.resto); juntarRef(c2.end); return c2.resto; }
+      return c.resto;
+    }
+    if(RE_REF_INI.test(t) || (RE_REF_CASA.test(t) && t.length < 60)){ const c = cortar(t); juntarRef(c.end); temInfo = true; return c.resto; }
+    if(r.endereco && RE_BAIRRO.test(t.replace(/[.]+$/, ''))){ r.endereco += ', ' + tituloNome(t.replace(/[.]+$/, '')); return ''; }
+    if(!r.endereco && t.length <= 45 && !/[:?!]/.test(t) && !RE_VERBO.test(t) && !/\b(anos?|idade|filh[oa]s?|meses)\b/i.test(t) && !NAO_NOME.test(t.split(/[\s,]/)[0]) && /^[A-ZÀ-Ú][A-Za-zÀ-ÿ .]+,\s*(?:n[º°o]\.?\s*)?\d{1,5}[a-z]?\b/.test(t)){ addEnd(t); temInfo = true; return ''; }
+    if(inteira && !r.nome){ const nm = nomeParece(t); if(nm){ r.nome = nm.nome; if(nm.extra) r.obs.push(nm.extra); temInfo = true; return ''; } }
+    return t;
+  };
+  const { q, limpas } = lerPassagem(linhas);
+  limpas.map(limparLinha).filter(l => /[0-9A-Za-zÀ-ÿ]/.test(l)).forEach((t, i) => {
+    if(RE_SO_ROTULO.test(t)) return;
     const lab = t.match(/^([A-Za-zÀ-ÿ .ºª°]{2,28}?)\s*[:=]\s*(.+)$/);
     const chave = lab ? semAcento(lab[1]).trim() : '';
     const campo = lab ? (ROTULOS.find(([re]) => re.test(chave) || re.test(lab[1].toLowerCase().trim())) || [])[1] : null;
     if(campo){
-      const v = lab[2].trim(); temInfo = true;
-      if(campo === 'nome'){ const nm = lerNome(v.replace(RE_TIPO, '')); if(!r.nome){ r.nome = nm ? nm.nome : v.replace(RE_TIPO, ''); if(nm && nm.extra) r.obs.push(nm.extra); } }
-      else if(campo === 'endereco') addEnd(v);
-      else if(campo === 'bairro') r.endereco = r.endereco ? r.endereco + ' – ' + v : v;
-      else if(campo === 'referencia') r.referencia = r.referencia ? r.referencia + '; ' + v : v;
+      const v = lab[2].trim(); temInfo = true; primeiro = false;
+      if(campo === 'nome'){ const v2 = v.replace(RE_TIPO, ''); const nm = lerNome(v2.replace(/^d\.?\s+(?=[A-ZÀ-Ý])/i, 'Dona ')); if(!r.nome){ r.nome = nm ? tituloNome(nm.nome) : v2; if(nm && nm.extra) r.obs.push(nm.extra); } }
+      else if(campo === 'endereco'){
+        if(!RE_END.test(v) && (RE_REF.test(v) || RE_REF_CASA.test(v))){
+          let ref = v; const num = v.match(/\(?\s*(?:n[uú]mero|n[º°o]\.?)\s*(\d+[a-z]?)\s*\)?/i);
+          if(num){ r.endereco = r.endereco || 'Casa ' + num[1]; ref = v.replace(num[0], ' ').replace(/\s{2,}/g, ' ').trim(); }
+          juntarRef(ref);
+        } else { const c = cortar(v); addEnd(c.end); if(c.resto) (RE_REF_INI.test(c.resto) ? juntarRef(c.resto) : r.obs.push(c.resto)); }
+      }
+      else if(campo === 'bairro') r.endereco = r.endereco ? r.endereco + ', ' + v : v;
+      else if(campo === 'referencia') juntarRef(v);
       else if(campo === 'telefone'){ const m = v.match(RE_TEL); if(m) r.telefone = digitos(m[0]); else if(/n[aã]o|sem/i.test(v)) r.obs.push('Telefone: ' + v); }
       else if(campo === 'obs') r.obs.push(v);
-      else if(campo === 'publicacao') r.publicacao = v;
+      else if(campo === 'publicacao'){ r.publicacao = pubDoTexto(v) || v; rotuloPub = true; if(v.length > 40) r.obs.push(v); }
       else if(campo === 'companheiro') r.companheiro = v;
       else if(campo === 'data') r.data = dataTexto(v) || r.data;
       else if(campo === 'tipo') r.tipo = /estud|eb/i.test(v) ? 'estudo' : 'revisita';
       return;
     }
     // Sem rótulo
+    if(i === 0 && !inicio && RE_CAB.test(t) && t.length < 60 && !RE_TEL.test(t) && !RE_TIPO.test(t)){ cabecalho = true; return; }
     const tp = t.match(RE_TIPO);
-    if(tp){ r.tipo = /^(e|eb)/i.test(tp[1]) ? 'estudo' : 'revisita'; t = t.slice(tp[0].length).trim(); if(!t || /^(iniciad[oa]s?|novo|nova|come[cç]ou|de hoje|marcad[oa])\W*$/i.test(t)) return; }
-    const tel = t.match(RE_TEL);
-    if(tel && digitos(tel[0]).length >= 8){ if(!r.telefone) r.telefone = digitos(tel[0]); temInfo = true; t = t.replace(tel[0], '').replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, ''); if(!t) return; }
-    if(RE_END.test(t) || (RE_NUM_END.test(t) && /[a-zà-ú]{3,}/i.test(t) && /,/.test(t) && !r.endereco)){ temInfo = true; addEnd(t); return; }
-    if(r.endereco && RE_REF.test(t) && t.length < 80){ r.referencia = r.referencia ? r.referencia + '; ' + t : t; return; }
-    const pub = PUBS.find(([re]) => re.test(t));
-    if(pub && !r.publicacao){ r.publicacao = t.length <= 50 && !/[.!?]\s/.test(t) ? t : pub[1]; if(t.length > 50 || /[.!?]\s/.test(t)) r.obs.push(t); return; }
-    const nm = lerNome(t);
-    if(!r.nome && nm && !RE_CAB.test(nm.base)){ r.nome = nm.nome; if(nm.extra) r.obs.push(nm.extra); return; }
-    if(i === 0 && RE_CAB.test(t) && t.length < 60){ cabecalho = true; return; }
-    if(/estud(ar|o)|quer estudar|aceitou estudo/i.test(t) && !r.tipo) r.tipo = 'estudo';
-    r.obs.push(t);
+    if(tp){ r.tipo = /^(e|eb)/i.test(tp[1]) ? 'estudo' : 'revisita'; if(i === 0) inicio = true; t = t.slice(tp[0].length).trim(); if(!t || /^(iniciad[oa]s?|novo|nova|come[cç]ou|de hoje|marcad[oa])\W*$/i.test(t)) return; }
+    const fs = frases(t);
+    const sobra = fs.map(f => tratar(f, fs.length === 1)).filter(x => x && /[0-9A-Za-zÀ-ÿ]/.test(x)).map(x => x.replace(/^[\s,;:\-–—.]+/, ''));
+    if(sobra.length){ const o = sobra.join(' ').replace(/\s{2,}/g, ' ').trim(); r.obs.push(o[0].toUpperCase() + o.slice(1)); }
   });
-  // Completar com os dados da mensagem
-  if(!r.nome && !r.endereco && !r.telefone) return cabecalho && !r.obs.length ? null : (r.obs.length ? { soObs: r.obs } : null);
-  if(!r.data){ if(msg.data){ r.data = msg.data; r.avisos.push(['Data da mensagem', 'bom']); } else { r.data = hoje(); r.avisos.push(['Sem data: usei hoje', '']); } }
+  const todo = r.original;
+  if(!r.publicacao) r.publicacao = pubDoTexto(todo);
+  if(!r.tipo && RE_ACEITOU.test(todo)) r.tipo = 'estudo';
+  if(!r.data){ const d = dataNoTexto(todo); if(d){ r.data = d; origemData = 'texto'; } }
+  // Sem nome: descrever ("Dono(a) do mercadinho João Variedades")
+  if(!r.nome && (inicio || r.endereco || r.telefone)){
+    const lj = todo.match(RE_DESC_LOJA), ps = todo.match(RE_DESC_PESSOA);
+    if(lj){ const fem = /^(mercearia|lojinha|loja|banca|barbearia|padaria|oficina|lanchonete|farm|bodega|quitanda)/i.test(lj[1]); r.nome = 'Dono(a) d' + (fem ? 'a ' : 'o ') + lj[1].toLowerCase() + (lj[2] ? ' ' + tituloNome(lj[2]) : ''); r.avisos.push(['Nome não anotado: confira', 'ruim']); }
+    else if(ps){ r.nome = tituloNome(ps[1]) + ' (nome não anotado)'; r.avisos.push(['Nome não anotado', 'ruim']); }
+  }
+  // Pedaço solto (continuação da mensagem anterior)
+  if(!r.nome && !r.endereco && !r.telefone && !inicio){
+    if(cabecalho && !r.obs.length) return null;
+    return r.obs.length || q.continua || q.junto ? { soObs: r.obs, estudo: RE_ACEITOU.test(todo), pub: pubDoTexto(todo), q } : null;
+  }
+  if(!r.data){
+    if(ctx.data){ r.data = ctx.data; r.avisos.push(['Data do título: ' + diaMes(ctx.data), 'bom']); }
+    else if(msg.data){ r.data = msg.data; r.avisos.push(['Data da mensagem', 'bom']); }
+    else { r.data = hoje(); r.avisos.push(['Sem data: usei hoje', '']); }
+  } else if(origemData === 'texto') r.avisos.push(['Data do texto: ' + diaMes(r.data), 'bom']);
+  if(!r.tipo && ctx.tipo) r.tipo = ctx.tipo;
   if(!r.tipo){ r.tipo = 'revisita'; r.avisos.push(['Tipo não escrito: marquei revisita', '']); }
+  // Quem continua: "Passei para X" > "saí com X e passei para ela" > rótulo Companheiro > "saí com X" > quem enviou.
+  if(q.continua){ r.companheiro = q.continua; r.avisos.push(['Passado para ' + q.continua, 'bom']); }
+  else if(q.paraJunto && q.junto){ r.companheiro = q.junto; r.avisos.push(['Passado para ' + q.junto, 'bom']); }
+  else if(!r.companheiro && q.junto){ r.companheiro = q.junto; r.avisos.push(['Irmão: quem foi junto', '']); }
   if(r.companheiro){ r.companheiro = r.companheiro.split(/\s+e\s+|,|\//).map(s => s.trim()).filter(Boolean).map(casarIrmao).join(' e '); }
   if(!r.companheiro && msg.autor){ r.companheiro = casarIrmao(msg.autor); r.avisos.push(['Irmão: quem enviou a mensagem', '']); }
-  if(/ e /.test(r.companheiro)){ const partes = r.companheiro.split(' e '); const outro = partes.find(p => semAcento(p) !== semAcento(casarIrmao(msg.autor))); r.avisos.push(['Dois irmãos citados: confira quem continua', '']); r.companheiro = casarIrmao(outro || partes[0]); }
+  if(/ e /.test(r.companheiro)){ const partes = r.companheiro.split(' e '); const eu = chaveIrmao(casarIrmao(msg.autor)).split(' ')[0]; const outro = partes.find(p => chaveIrmao(p).split(' ')[0] !== eu); r.avisos.push(['Dois irmãos citados: confira quem continua', '']); r.companheiro = casarIrmao(outro || partes[0]); }
+  if(!r.companheiro) r.avisos.push(['Irmão que continua não citado', 'ruim']);
   if(!r.nome){ r.nome = r.endereco ? 'Morador(a) de ' + r.endereco.split(',')[0] : 'Sem nome'; r.avisos.push(['Nome não encontrado', 'ruim']); }
-  if(!r.endereco) r.avisos.push(['Sem endereço', 'ruim']);
+  r.endereco = r.endereco.replace(/,\s*n[º°o]?\.?\s*\?/gi, '').replace(/\s{2,}/g, ' ').trim(); if(r.endereco) r.endereco = r.endereco[0].toUpperCase() + r.endereco.slice(1);
+  if(!r.endereco && !r.referencia) r.avisos.push(['Sem endereço', 'ruim']);
   if(!r.telefone) r.avisos.push(['Sem telefone', '']);
   r.obs = r.obs.join('\n');
   return r;
@@ -1350,7 +1476,7 @@ const RE_VOLTA = /(feit[ao]|realizad[ao]|iniciad[ao]|fizemos|voltamos|retornamos
 const PARADAS = new Set(['NAO', 'SIM', 'EU', 'DIA', 'RUA', 'CASA', 'BIBLIA', 'JW', 'ORG', 'CAMPANHA', 'RECIFE', 'ESPECIAL', 'PREGACAO', 'DEZEMBRO', 'JANEIRO', 'OBS', 'TEL', 'END', 'EB', 'RV', 'OK', 'TJ', 'DE', 'DA', 'DO', 'EM', 'E']);
 const PUBS_RELATO = [[/v[ií]deo[^.;]{0,50}estud/i, 'Vídeo sobre o estudo bíblico']].concat(PUBS);
 const caixaAlta = w => w.length >= 2 && w === w.toUpperCase() && w !== w.toLowerCase();
-const tituloNome = s => s.split(/(\s+|\(|\))/).map((w, i) => /^[A-Za-zÀ-ÿ]/.test(w) ? (i > 0 && /^(da|de|do|das|dos|e)$/i.test(w) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()) : w).join('');
+const tituloNome = s => s.split(/(\s+|\(|\))/).map((w, i) => /^[A-Za-zÀ-ÿ]/.test(w) ? (i > 0 && /^(da|de|do|das|dos|e|o|a|marido|esposa|esposo|mulher|filh[oa]s?|m[aã]e|pai)$/i.test(w) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()) : w).join('');
 const tituloCaixa = s => s.replace(/(^|[^A-Za-zÀ-ÿ])([A-ZÀ-ÖØ-Þ]{3,})(?=$|[^A-Za-zÀ-ÿ])/g, (m, a, w) => a + w[0] + w.slice(1).toLowerCase());
 const chaveNome = s => semAcento(s).replace(/^(dona|sr|sra|seu|d)\.?\s+/, '').split(/[\s(]/)[0];
 const ehRelato = linhas => linhas.some(l => RE_DIA.test(limparLinha(l))) && !linhas.some(l => /^\s*(nome|👤)\s*:/i.test(l));
@@ -1508,12 +1634,34 @@ function lerRelato(msg){
 }
 function analisarTexto(txt){
   const res = [];
+  // "Quinta 17/12" ou "Dia 18/12" sozinhos numa linha valem para os registros de baixo.
+  // "Estudos iniciados por…" no começo diz que todos são estudos.
+  const RE_CAB_DATA = /^(?:(?:segunda|ter[cç]a|quarta|quinta|sexta)(?:[\s-]*feira)?|s[aá]bado|domingo)?\s*,?\s*(?:dia\s+)?(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s*[:.\-–—]?$/i;
+  const RE_CAB_LISTA = /^(estudos|revisitas)\b(?!\s*(?:n[º°o]?\.?\s*)?\d)/i;
+  let ctx = { data: '', tipo: '' }, autorAnt = null;
   lerMensagens(txt).forEach(msg => {
+    if(msg.autor !== autorAnt){ ctx = { data: '', tipo: '' }; autorAnt = msg.autor; }
     if(ehRelato(msg.linhas)){ lerRelato(msg).forEach(r => { r.msgAutor = msg.autor; res.push(r); }); return; }
     blocos(msg.linhas).forEach(b => {
-      const r = extrair(b, msg);
+      const ls = b.slice();
+      while(ls.length){ const d = limparLinha(ls[0]).match(RE_CAB_DATA); if(d && dataTexto(d[1])){ ctx.data = dataTexto(d[1]); ls.shift(); } else break; }
+      if(!ls.length) return;
+      const l0 = limparLinha(ls[0]);
+      if(ls.length === 1 && RE_CAB_LISTA.test(l0) && !RE_TEL.test(l0) && l0.length > 8 && !/[:]\s*\S/.test(l0.slice(0, 20))){ ctx.tipo = /^estud/i.test(l0) ? 'estudo' : 'revisita'; return; }
+      const r = extrair(ls, msg, { data: ctx.data, tipo: ctx.tipo, inicio: !!b.num });
       if(!r) return;
-      if(r.soObs){ const ant = res[res.length - 1]; if(ant && ant.msgAutor === msg.autor){ ant.obs = (ant.obs ? ant.obs + '\n' : '') + r.soObs.join('\n'); ant.original += '\n' + r.soObs.join('\n'); } return; }
+      if(r.soObs){
+        const ant = res[res.length - 1];
+        if(ant && ant.msgAutor === msg.autor){
+          if(r.soObs.length){ ant.obs = (ant.obs ? ant.obs + '\n' : '') + r.soObs.join('\n'); }
+          ant.original += '\n' + b.join('\n');
+          if(r.estudo && ant.tipo !== 'estudo'){ ant.tipo = 'estudo'; ant.avisos = ant.avisos.filter(v => !/^Tipo não escrito/.test(v[0])); }
+          if(r.pub && !ant.publicacao) ant.publicacao = r.pub;
+          const novo = r.q.continua || (r.q.paraJunto && r.q.junto);
+          if(novo){ ant.companheiro = casarIrmao(novo); ant.avisos = ant.avisos.filter(v => !/^Irmão/.test(v[0])); ant.avisos.push(['Passado para ' + novo, 'bom']); }
+        }
+        return;
+      }
       r.msgAutor = msg.autor; res.push(r);
     });
   });
