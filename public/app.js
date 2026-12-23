@@ -124,6 +124,8 @@ let DB = { registros: [], companheiros: [], leitura: { tel: false, end: false, o
 try{ DB.rascunho = localStorage.getItem(LS + 'rascunho') || ''; }catch(e){}
 const APP = { sessao: null, estado: null, f: { q: '', tipo: 'todos', st: 'todos', sem: 0, comp: '' }, vista: 'cartoes', sem: semanaAtual(), achados: [], novos: new Set(), leitor: false, membros: [] };
 try{ APP.vista = localStorage.getItem(LS + 'vista') || 'cartoes'; }catch(e){}
+APP.ordem = 'recentes';
+try{ const o = localStorage.getItem(LS + 'ordem'); if(/^(recentes|antigos|cadastro|parados|situacao|nome|nomeZ|irmao|convidado|endereco)$/.test(o)) APP.ordem = o; }catch(e){}
 const ehResp = () => APP.sessao && APP.sessao.papel === 'responsavel';
 const chk = r => { if(r && r.error) throw r.error; return r ? r.data : null; };
 // Identificador secreto deste aparelho: serve para o "não pedir o código de novo" da verificação em duas etapas.
@@ -136,8 +138,8 @@ const nomeAparelho = () => { const u = navigator.userAgent; return (/iPhone|iPad
 const novoToken = () => { const a = new Uint8Array(18); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_'); };
 
 // Linha do banco <-> registro do site
-const deReg = x => ({ id: x.id, data: x.data, nome: x.nome, tipo: x.tipo, status: x.status, endereco: x.endereco || '', referencia: x.referencia || '', telefone: x.telefone || '', publicacao: x.publicacao || '', obs: x.obs || '', companheiro: x.companheiro || '', voltas: x.voltas || [], virouEstudo: !!x.virou_estudo, origem: x.origem || 'manual', criadoEm: Date.parse(x.criado_em) || 0 });
-const paraReg = r => ({ id: r.id, congregacao_id: CONG, data: r.data, nome: r.nome, tipo: r.tipo, status: r.status, endereco: r.endereco || '', referencia: r.referencia || '', telefone: r.telefone || '', publicacao: r.publicacao || '', obs: r.obs || '', companheiro: r.companheiro || '', voltas: r.voltas || [], virou_estudo: !!r.virouEstudo, origem: r.origem || 'manual', criado_em: new Date(r.criadoEm || Date.now()).toISOString() });
+const deReg = x => ({ id: x.id, data: x.data, nome: x.nome, tipo: x.tipo, status: x.status, endereco: x.endereco || '', referencia: x.referencia || '', telefone: x.telefone || '', publicacao: x.publicacao || '', obs: x.obs || '', companheiro: x.companheiro || '', convidado: x.convidado || '', voltas: x.voltas || [], virouEstudo: !!x.virou_estudo, origem: x.origem || 'manual', criadoEm: Date.parse(x.criado_em) || 0 });
+const paraReg = r => ({ id: r.id, congregacao_id: CONG, data: r.data, nome: r.nome, tipo: r.tipo, status: r.status, endereco: r.endereco || '', referencia: r.referencia || '', telefone: r.telefone || '', publicacao: r.publicacao || '', obs: r.obs || '', companheiro: r.companheiro || '', convidado: r.convidado || '', voltas: r.voltas || [], virou_estudo: !!r.virouEstudo, origem: r.origem || 'manual', criado_em: new Date(r.criadoEm || Date.now()).toISOString() });
 const deIrm = x => ({ id: x.id, nome: x.nome, tel: x.tel || '', pub: x.publicador_id || null });
 const paraIrm = c => ({ id: c.id, congregacao_id: CONG, nome: c.nome, tel: c.tel || '', publicador_id: c.pub || null });
 const dePub = p => ({ id: p.id, nome: p.nome, sexo: p.sexo, grupo: p.grupo || '', anciao: p.anciao, servo: p.servo, regular: p.regular, especial: p.especial, missionario: p.missionario, auxiliar: p.auxiliar, naoBatizado: p.nao_batizado });
@@ -645,10 +647,29 @@ function cardInstalar(){
 }
 
 // ---------- Registros ----------
+// Ordens da tela de registros. Quem não tem o dado (sem irmão, sem endereço...) vai para o fim.
+const maisNovo = (a, b) => b.data.localeCompare(a.data) || (b.criadoEm || 0) - (a.criadoEm || 0);
+const maisAntigo = (a, b) => a.data.localeCompare(b.data) || (a.criadoEm || 0) - (b.criadoEm || 0);
+const porTexto = (de, sinal) => (a, b) => { const x = de(a), y = de(b); return !x !== !y ? (x ? -1 : 1) : (sinal || 1) * x.localeCompare(y, 'pt-BR', { numeric: true, sensitivity: 'base' }) || maisNovo(a, b); };
+const semTitulo = n => String(n || '').replace(/^(dona|d\.|seu|sr\.?|sra\.?)\s+/i, '').trim();
+const ORDENS = {
+  recentes: ['mais recentes primeiro', maisNovo],
+  antigos: ['mais antigos primeiro', maisAntigo],
+  cadastro: ['adicionados por último', (a, b) => (b.criadoEm || 0) - (a.criadoEm || 0)],
+  parados: ['há mais tempo sem visita', (a, b) => ultimaData(a).localeCompare(ultimaData(b)) || maisAntigo(a, b)],
+  situacao: ['situação', (a, b) => ORDEM_ST.indexOf(a.status) - ORDEM_ST.indexOf(b.status) || maisNovo(a, b)],
+  nome: ['nome, A a Z', porTexto(r => semTitulo(r.nome))],
+  nomeZ: ['nome, Z a A', porTexto(r => semTitulo(r.nome), -1)],
+  irmao: ['irmão que continua', porTexto(r => r.companheiro || '')],
+  convidado: ['convidado que iniciou', porTexto(r => r.convidado || '')],
+  endereco: ['endereço', porTexto(r => r.endereco || '')]
+};
+const listaDaTela = () => filtrar(DB.registros, APP.f).sort(ORDENS[APP.ordem][1]);
+const ordemPorData = () => APP.ordem === 'recentes' || APP.ordem === 'antigos';
 function filtrar(lista, f){
   const q = semAcento(f.q).trim();
   return lista.filter(r => (f.tipo === 'todos' || r.tipo === f.tipo) && (f.st === 'todos' || r.status === f.st) && (!f.sem || semanaDe(r.data) === f.sem) && (!f.comp || r.companheiro === f.comp) && (!f.virou || r.virouEstudo) && (!f.atencao || precisaAtencao(r)) &&
-    (!q || semAcento([r.nome, r.endereco, r.referencia, r.telefone, r.obs, r.publicacao, r.companheiro].join(' ')).includes(q) || digitos(r.telefone).includes(q.replace(/\D/g, '') || '§')));
+    (!q || semAcento([r.nome, r.endereco, r.referencia, r.telefone, r.obs, r.publicacao, r.companheiro, r.convidado].join(' ')).includes(q) || digitos(r.telefone).includes(q.replace(/\D/g, '') || '§')));
 }
 function cartao(r){
   const L = APP.leitor ? DB.leitura : { tel: true, end: true, obs: true };
@@ -659,16 +680,18 @@ function cartao(r){
     (r.endereco ? '<span class="linha">' + icone('pin') + '<span><b>' + esc(end) + '</b>' + (r.referencia && L.end ? ' · ' + esc(r.referencia) : '') + '</span></span>' : '') +
     (r.telefone && L.tel ? '<span class="linha">' + icone('tel') + '<span>' + esc(formatarTel(r.telefone)) + '</span></span>' : '') +
     (r.publicacao ? '<span class="linha">' + icone('livro') + '<span>' + esc(r.publicacao) + '</span></span>' : '') +
+    (r.convidado && !APP.leitor ? '<span class="linha">' + icone('irmaos') + '<span>Iniciado por ' + esc(r.convidado) + '</span></span>' : '') +
     '<span class="rodape-reg"><span class="quem">' + avatar(r.companheiro) + esc(r.companheiro || 'Sem irmão') + '</span><span style="color:var(--muted)">' + diaSem(r.data) + ' ' + diaMes(r.data) + '</span></span></button>';
 }
 function telaRegistros(){
-  const f = APP.f, L = DB.registros, lista = filtrar(L, f).sort((a, b) => b.data.localeCompare(a.data) || (b.criadoEm || 0) - (a.criadoEm || 0));
+  const f = APP.f, L = DB.registros, lista = listaDaTela();
   const base = filtrar(L, Object.assign({}, f, { st: 'todos' })), cs = contar(base), ct = contar(filtrar(L, Object.assign({}, f, { tipo: 'todos' })));
   const irmaos = [...new Set(L.map(r => r.companheiro).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   let h = '<div class="cab-pagina"><div><p class="eyebrow">Todos os estudos e revisitas</p><h1>Registros</h1></div><div class="acoes so-computador"><a class="btn" href="#importar">' + icone('importar') + 'Importar do WhatsApp</a><button class="btn btn-primario" type="button" data-acao="novo">' + icone('mais') + 'Novo registro</button></div></div>' +
     '<div class="ferramentas"><div class="busca">' + icone('busca') + '<input type="search" id="f-q" placeholder="Buscar nome, rua, telefone, observação..." value="' + esc(f.q) + '" aria-label="Buscar"></div>' +
     '<select id="f-sem" aria-label="Semana"><option value="0">Todas as semanas</option>' + SEMANAS.map(s => '<option value="' + s.n + '"' + (f.sem === s.n ? ' selected' : '') + '>Semana ' + s.n + ' · ' + faixaSem(s.n) + '</option>').join('') + '</select>' +
-    '<select id="f-comp" aria-label="Irmão"><option value="">Todos os irmãos</option>' + irmaos.map(n => '<option' + (f.comp === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div>' +
+    '<select id="f-comp" aria-label="Irmão"><option value="">Todos os irmãos</option>' + irmaos.map(n => '<option' + (f.comp === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
+    '<select id="f-ordem" aria-label="Ordenar por" title="Ordenar por">' + Object.keys(ORDENS).map(k => '<option value="' + k + '"' + (APP.ordem === k ? ' selected' : '') + '>' + 'Ordem · ' + ORDENS[k][0] + '</option>').join('') + '</select></div>' +
     '<div class="filtros"><div class="chips">' + [['todos', 'Estudos e revisitas', ct.total], ['estudo', 'Estudos', ct.estudo], ['revisita', 'Revisitas', ct.revisita]].map(x => '<button class="chip' + (f.tipo === x[0] ? ' on' : '') + '" type="button" data-f-tipo="' + x[0] + '">' + x[1] + ' <span class="q">' + x[2] + '</span></button>').join('') + '</div>' +
     '<div class="chips"><button class="chip' + (f.st === 'todos' ? ' on' : '') + '" type="button" data-f-st="todos">Todas as situações <span class="q">' + cs.total + '</span></button>' + ORDEM_ST.map(s => '<button class="chip st' + (f.st === s ? ' on' : '') + '" type="button" data-f-st="' + s + '" style="--c:' + ST[s].c + '" title="' + ST[s].d + '"><i></i>' + ST[s].r + ' <span class="q">' + cs[s] + '</span></button>').join('') + '</div></div>' +
     '<div class="contagem"><span>' + lista.length + ' de ' + L.length + ' registros' + (f.virou ? ' · só revisitas que viraram estudo' : '') + (f.atencao ? ' · só os que precisam de atenção' : '') + ((f.q || f.tipo !== 'todos' || f.st !== 'todos' || f.sem || f.comp || f.virou || f.atencao) ? ' · <button class="mini-link" type="button" data-acao="limpar-filtros">Limpar filtros</button>' : '') + '</span>' +
@@ -677,7 +700,7 @@ function telaRegistros(){
   if(!lista.length) return h + '<div class="card vazio"><img src="garca-recorte.webp" alt=""><b>Nada por aqui</b>Nenhum registro com esses filtros.</div>';
   if(APP.vista === 'tabela'){
     h += '<div class="card" style="padding:6px 10px"><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Nome</th><th>Tipo</th><th>Situação</th><th>Endereço</th><th>Telefone</th><th>Irmão</th></tr></thead><tbody>' +
-      lista.map(r => '<tr data-abrir="' + r.id + '"><td>' + diaMes(r.data) + '</td><td><b>' + esc(r.nome) + '</b></td><td>' + tagTipo(r) + '</td><td>' + tagSt(r.status) + '</td><td>' + esc(r.endereco) + (r.referencia ? '<br><small style="color:var(--muted)">' + esc(r.referencia) + '</small>' : '') + '</td><td>' + esc(formatarTel(r.telefone)) + '</td><td>' + esc(r.companheiro) + '</td></tr>').join('') + '</tbody></table></div></div>';
+      lista.map(r => '<tr data-abrir="' + r.id + '"><td>' + diaMes(r.data) + '</td><td><b>' + esc(r.nome) + '</b></td><td>' + tagTipo(r) + '</td><td>' + tagSt(r.status) + '</td><td>' + esc(r.endereco) + (r.referencia ? '<br><small style="color:var(--muted)">' + esc(r.referencia) + '</small>' : '') + '</td><td>' + esc(formatarTel(r.telefone)) + '</td><td>' + esc(r.companheiro) + (r.convidado ? '<br><small style="color:var(--muted)">Iniciado por ' + esc(r.convidado) + '</small>' : '') + '</td></tr>').join('') + '</tbody></table></div></div>';
   } else h += '<div class="regs">' + lista.map(cartao).join('') + '</div>';
   return h;
 }
@@ -698,6 +721,7 @@ function abrirFicha(id){
     it('Telefone', r.telefone ? (L.tel ? esc(formatarTel(r.telefone)) + ' · <a href="' + linkZap(r.telefone) + '" target="_blank" rel="noopener">WhatsApp</a>' : oc('Oculto no link de leitura')) : '') +
     it('Publicação', esc(r.publicacao)) +
     it('Observações', r.obs ? (L.obs ? esc(r.obs).replace(/\n/g, '<br>') : oc('Ocultas no link de leitura')) : '') +
+    (leitor ? '' : it('Convidado que iniciou', esc(r.convidado))) +
     it('Irmão que continua', r.companheiro ? avatar(r.companheiro, 'avatar-mini') + esc(r.companheiro) + (pubDoNome(r.companheiro) ? '<div class="privs" style="margin-top:6px">' + tagsPriv(pubDoNome(r.companheiro), true) + '</div>' : '') : '') + '</div>';
   // Linha do tempo
   const ev = [{ data: r.data, nota: (r.tipo === 'estudo' && !r.virouEstudo && !(r.voltas || []).length ? 'Estudo iniciado' : 'Primeira conversa') + (r.origem === 'whatsapp' ? ' (registro importado do WhatsApp)' : ''), c: '#011F52' }].concat((r.voltas || []).map(v => ({ data: v.data, nota: v.nota, c: '#00a3ab' })));
@@ -714,8 +738,10 @@ function abrirFicha(id){
 }
 
 // ---------- Formulário (novo/editar) ----------
+// Sugere os convidados já escritos em outros registros.
+const dlConvidados = () => '<datalist id="dl-convidados">' + [...new Set(DB.registros.map(r => r.convidado).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>';
 function abrirForm(id, pre){
-  const r = id ? porId(id) : Object.assign({ data: hoje(), tipo: 'revisita', status: 'novo', nome: '', endereco: '', referencia: '', telefone: '', publicacao: '', obs: '', companheiro: '' }, pre || {});
+  const r = id ? porId(id) : Object.assign({ data: hoje(), tipo: 'revisita', status: 'novo', nome: '', endereco: '', referencia: '', telefone: '', publicacao: '', obs: '', companheiro: '', convidado: '' }, pre || {});
   const chipsIrmaos = DB.companheiros.map(c => '<button class="chip" type="button" data-por-irmao="' + esc(c.nome) + '">' + esc(c.nome) + '</button>').join('');
   const h = '<form id="f-reg" data-id="' + (id || '') + '"><div class="segmento" role="radiogroup" aria-label="Tipo"><button type="button" class="' + (r.tipo === 'revisita' ? 'on' : '') + '" data-tipo="revisita" role="radio" aria-checked="' + (r.tipo === 'revisita') + '">' + icone('volta') + 'Revisita</button><button type="button" class="' + (r.tipo === 'estudo' ? 'on' : '') + '" data-tipo="estudo" role="radio" aria-checked="' + (r.tipo === 'estudo') + '">' + icone('livro') + 'Estudo bíblico</button></div>' +
     '<div class="grade"><div><label for="r-nome">Nome da pessoa</label><input type="text" id="r-nome" value="' + esc(r.nome) + '" placeholder="Ex.: Dona Maria" required></div><div><label for="r-data">Data</label><input type="date" id="r-data" value="' + r.data + '" min="2026-11-01" max="2027-03-31"></div>' +
@@ -723,6 +749,7 @@ function abrirForm(id, pre){
     '<div><label for="r-ref">Ponto de referência <small style="color:var(--muted);font-weight:500">(se tiver)</small></label><input type="text" id="r-ref" value="' + esc(r.referencia) + '" placeholder="Ex.: em frente à padaria"></div><div><label for="r-tel">Telefone <small style="color:var(--muted);font-weight:500">(se tiver)</small></label><input type="tel" id="r-tel" value="' + esc(r.telefone ? formatarTel(r.telefone) : '') + '" placeholder="(81) 9 0000-0000" inputmode="tel"></div>' +
     '<div class="inteiro"><label for="r-pub">Publicação usada</label><input type="text" id="r-pub" value="' + esc(r.publicacao) + '" list="dl-publicacoes" placeholder="Escolha ou escreva"></div>' +
     '<div class="inteiro"><label for="r-obs">Observações</label><textarea id="r-obs" placeholder="Melhor dia e horário, assunto conversado, família...">' + esc(r.obs) + '</textarea></div>' +
+    '<div class="inteiro"><label for="r-conv">Convidado da campanha que iniciou <small style="color:var(--muted);font-weight:500">(se souber)</small></label><input type="text" id="r-conv" value="' + esc(r.convidado) + '" list="dl-convidados" autocomplete="off" placeholder="Nome de quem fez a primeira conversa"></div>' + dlConvidados() +
     '<div class="inteiro"><label for="r-comp">Irmão ou irmã que vai dar continuidade</label><input type="text" id="r-comp" value="' + esc(r.companheiro) + '" list="dl-companheiros" placeholder="Nome do companheiro de campo" style="margin-bottom:8px"><div class="chips" style="margin:0 0 14px;max-height:94px;overflow:auto">' + chipsIrmaos + '</div></div></div>' +
     '<label>Situação</label><div class="chips" id="r-st" style="margin:0 0 6px">' + ORDEM_ST.map(s => '<button class="chip st' + (r.status === s ? ' on' : '') + '" type="button" data-st="' + s + '" style="--c:' + ST[s].c + '" title="' + ST[s].d + '"><i></i>' + ST[s].r + '</button>').join('') + '</div><p class="hint" id="r-st-d">' + ST[r.status].d + '</p>' +
     '<p class="erro" id="r-erro"></p><div class="rodape-modal"><button class="btn" type="button" data-acao="fechar">Cancelar</button><button class="btn btn-primario" type="submit">' + icone('check') + (id ? 'Salvar alterações' : 'Salvar registro') + '</button></div></form>';
@@ -733,7 +760,7 @@ function abrirForm(id, pre){
 }
 function salvarForm(f){
   const v = id => document.getElementById(id).value.trim();
-  const dados = { nome: v('r-nome'), data: v('r-data'), endereco: v('r-end'), referencia: v('r-ref'), telefone: digitos(v('r-tel')), publicacao: v('r-pub'), obs: v('r-obs'), companheiro: (garantirIrmao(v('r-comp')), casarIrmao(v('r-comp'))), tipo: f.dataset.tipo, status: f.dataset.st };
+  const dados = { nome: v('r-nome'), data: v('r-data'), endereco: v('r-end'), referencia: v('r-ref'), telefone: digitos(v('r-tel')), publicacao: v('r-pub'), obs: v('r-obs'), convidado: v('r-conv'), companheiro: (garantirIrmao(v('r-comp')), casarIrmao(v('r-comp'))), tipo: f.dataset.tipo, status: f.dataset.st };
   const erro = document.getElementById('r-erro');
   if(!dados.nome){ erro.textContent = 'Escreva o nome da pessoa (pode ser só o primeiro nome ou "Sr. da casa azul").'; document.getElementById('r-nome').classList.add('invalido'); document.getElementById('r-nome').focus(); return; }
   if(!dados.data){ erro.textContent = 'Escolha a data.'; return; }
@@ -806,7 +833,7 @@ function rodapePDF(d, M, W, H){
 }
 
 // ----- Computador: A4 deitado, em tabela -----
-function pdfComputador(d, lista, titulo, sub){
+function pdfComputador(d, lista, titulo, sub, corrida){
   const W = d.internal.pageSize.getWidth(), H = d.internal.pageSize.getHeight(), M = 12;
   d.setFillColor(...COR.marco); d.rect(0, 0, W, 31, 'F'); d.setFillColor(...COR.sol); d.rect(0, 31, W, 1.4, 'F');
   d.setFont('Outfit', 'bold'); d.setFontSize(21); d.setTextColor(...COR.branco); d.text(titulo, M, 15);
@@ -825,11 +852,11 @@ function pdfComputador(d, lista, titulo, sub){
   const corpo = []; let sem = -1;
   lista.forEach(r => {
     const sm = semanaDe(r.data);
-    if(sm !== sem){ sem = sm; corpo.push([{ content: sm ? 'Semana ' + sm + '  ·  ' + faixaSem(sm) : 'Fora da campanha', colSpan: 8, styles: { fillColor: COR.azul, textColor: COR.marco, font: 'Outfit', fontStyle: 'bold', fontSize: 9.5 } }]); }
+    if(!corrida && sm !== sem){ sem = sm; corpo.push([{ content: sm ? 'Semana ' + sm + '  ·  ' + faixaSem(sm) : 'Fora da campanha', colSpan: 8, styles: { fillColor: COR.azul, textColor: COR.marco, font: 'Outfit', fontStyle: 'bold', fontSize: 9.5 } }]); }
     const u = ultimaVolta(r);
     corpo.push([diaSem(r.data) + ' ' + diaMes(r.data), r.nome, { content: '', r }, { content: ST[r.status].r, st: r.status },
       (r.endereco || '—') + (r.referencia ? '\n' + r.referencia : ''), r.telefone ? formatarTel(r.telefone) : '—', r.companheiro || '—',
-      [r.publicacao ? 'Publicação: ' + r.publicacao : '', r.obs, u ? 'Última visita ' + diaMes(u.data) + (u.nota ? ': ' + u.nota : '') : ''].filter(Boolean).join('\n') || '—']);
+      [r.convidado ? 'Iniciado por: ' + r.convidado : '', r.publicacao ? 'Publicação: ' + r.publicacao : '', r.obs, u ? 'Última visita ' + diaMes(u.data) + (u.nota ? ': ' + u.nota : '') : ''].filter(Boolean).join('\n') || '—']);
   });
   d.autoTable({
     startY: 61, margin: { left: M, right: M, bottom: 13, top: 14 }, head: [['Data', 'Nome', 'Tipo', 'Situação', 'Endereço e referência', 'Telefone', 'Irmão que continua', 'Observações']], body: corpo, theme: 'plain',
@@ -847,7 +874,7 @@ function pdfComputador(d, lista, titulo, sub){
 }
 
 // ----- Celular: página estreita, em cartões como na tela do site -----
-function pdfCelular(d, lista, titulo, sub){
+function pdfCelular(d, lista, titulo, sub, corrida){
   const W = d.internal.pageSize.getWidth(), H = d.internal.pageSize.getHeight(), M = 6, CW = W - 2 * M;
   const fundo = () => { d.setFillColor(...COR.bg); d.rect(0, 0, W, H, 'F'); };
   const novaPagina = () => { rodapePDF(d, M, W, H); d.addPage([W, H], 'portrait'); fundo(); return 10; };
@@ -887,7 +914,7 @@ function pdfCelular(d, lista, titulo, sub){
   let sem = -1;
   lista.forEach(r => {
     const sm = semanaDe(r.data);
-    if(sm !== sem){
+    if(!corrida && sm !== sem){
       sem = sm;
       if(y + 30 > H - 10) y = novaPagina();
       y += 4; d.setFont('Outfit', 'bold'); d.setFontSize(11); d.setTextColor(...COR.marco); d.text(sm ? 'Semana ' + sm : 'Fora da campanha', M, y);
@@ -898,7 +925,7 @@ function pdfCelular(d, lista, titulo, sub){
     // linhas do cartão
     const u = ultimaVolta(r), LB = 19.5, lw = CW - 8 - LB;
     const linhas = [['Data', diaSem(r.data, true) + ', ' + formatBR(r.data)], ['Endereço', r.endereco || '—'], r.referencia ? ['Referência', r.referencia] : null, r.telefone ? ['Telefone', formatarTel(r.telefone)] : null,
-      ['Irmão', r.companheiro || '—'], r.publicacao ? ['Publicação', r.publicacao] : null, r.obs ? ['Observações', r.obs] : null, u ? ['Última visita', diaMes(u.data) + (u.nota ? ': ' + u.nota : '')] : null].filter(Boolean);
+      ['Irmão', r.companheiro || '—'], r.convidado ? ['Iniciado por', r.convidado] : null, r.publicacao ? ['Publicação', r.publicacao] : null, r.obs ? ['Observações', r.obs] : null, u ? ['Última visita', diaMes(u.data) + (u.nota ? ': ' + u.nota : '')] : null].filter(Boolean);
     d.setFont('Geist', 'normal'); d.setFontSize(8);
     const quebradas = linhas.map(l => [l[0], d.splitTextToSize(l[1], lw)]);
     d.setFont('Outfit', 'bold'); d.setFontSize(12);
@@ -923,13 +950,14 @@ function pdfCelular(d, lista, titulo, sub){
 }
 
 // Monta o PDF e devolve um Blob. formato: 'pc' (A4 deitado) ou 'cel' (tela de celular).
-async function gerarPDF(lista, titulo, sub, formato){
+// corrida: lista sem os títulos de semana (quando a ordem não é por data).
+async function gerarPDF(lista, titulo, sub, formato, corrida){
   await carregarJsPDF();
   const { jsPDF } = window.jspdf;
   const d = formato === 'cel' ? new jsPDF({ orientation: 'portrait', unit: 'mm', format: [100, 290] }) : new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   fontesNoPDF(d);
   d.setProperties({ title: titulo, subject: sub, creator: 'Estudos e Revisitas · Fundão' });
-  (formato === 'cel' ? pdfCelular : pdfComputador)(d, lista, titulo, sub);
+  (formato === 'cel' ? pdfCelular : pdfComputador)(d, lista, titulo, sub, corrida);
   return d.output('blob');
 }
 // Salva um arquivo: dentro do Claude usa a permissão de download; no site normal, o download do navegador.
@@ -946,8 +974,8 @@ async function salvarArquivo(nome, blob){
   }catch(e){ aviso('Não deu para baixar o PDF aqui.'); return false; }
 }
 // Pergunta antes se o PDF é para ver no celular ou no computador.
-function baixarPDF(btn, lista, titulo, sub, nome){
-  APP.pdf = { lista, titulo, sub, nome };
+function baixarPDF(btn, lista, titulo, sub, nome, corrida){
+  APP.pdf = { lista, titulo, sub, nome, corrida };
   let ult = 'pc'; try{ ult = localStorage.getItem(LS + 'pdf') || (matchMedia('(max-width: 720px)').matches ? 'cel' : 'pc'); }catch(e){}
   const op = (f, ic, t, dsc) => '<button class="op-pdf' + (ult === f ? ' on' : '') + '" type="button" data-acao="pdf-formato" data-f="' + f + '">' + icone(ic) + '<span><b>' + t + '</b><small>' + dsc + '</small></span></button>';
   abrirModal({ eyebrow: 'Baixar PDF', titulo: 'Onde você vai ver o PDF?', html: '<p class="sub" style="margin-top:0">' + lista.length + ' registro' + (lista.length === 1 ? '' : 's') + ' · ' + esc(sub.split(' · ').slice(-1)[0]) + '</p><div class="ops-pdf">' +
@@ -960,7 +988,7 @@ async function fazerPDF(btn, formato){
   document.querySelectorAll('.op-pdf').forEach(b => { b.disabled = true; b.classList.toggle('on', b === btn); });
   const sm = btn.querySelector('small'), txt = sm.textContent; sm.textContent = 'Gerando o PDF…';
   try{
-    const blob = await gerarPDF(J.lista, J.titulo, J.sub, formato);
+    const blob = await gerarPDF(J.lista, J.titulo, J.sub, formato, J.corrida);
     const ok = await salvarArquivo(J.nome.replace(/\.pdf$/, formato === 'cel' ? '-celular.pdf' : '.pdf'), blob);
     fecharModal();
     if(ok) aviso('PDF pronto (' + J.lista.length + ' registro' + (J.lista.length === 1 ? '' : 's') + ').');
@@ -991,6 +1019,7 @@ function fichaZap(r, n, comTel){
   return '*' + (n ? n + '. ' : '') + r.nome + '*  ·  ' + tipoZap(r) + '\n' + stZap(r) + '\n' +
     (r.endereco ? '📍 ' + r.endereco + '\n' + (r.referencia ? '      ↳ ' + itZap(r.referencia) + '\n' : '') : '') +
     (comTel && r.telefone ? '📞 ' + formatarTel(r.telefone) + '\n' : '') +
+    (r.convidado ? '🙋 Iniciado por ' + r.convidado + '\n' : '') +
     (r.publicacao ? '📖 ' + r.publicacao + '\n' : '') +
     (r.obs ? '📝 ' + itZap(r.obs) + '\n' : '') + quandoZap(r);
 }
@@ -1006,15 +1035,16 @@ function resumoZap(lista){
     '• ' + ORDEM_ST.filter(s => c[s]).map(s => ST[s].e + ' ' + c[s] + ' ' + ST[s].r.toLowerCase()).join('  ·  ');
 }
 // Lista agrupada por dia
-function listaZap(lista, titulo, sub){
+function listaZap(lista, titulo, sub, corrida){
   let t = titulo + '\n' + itZap(sub) + '\n\n';
   if(!lista.length) return t + '_Nenhum registro._';
   t += resumoZap(lista) + '\n';
   let dia = '', n = 0;
+  if(corrida) t += '\n' + LINHA_ZAP + '\n';
   lista.forEach(r => {
-    if(r.data !== dia){ dia = r.data; t += '\n' + LINHA_ZAP + '\n🗓️ *' + diaSem(r.data, true).toUpperCase() + ', ' + diaMes(r.data) + '*\n\n'; }
+    if(!corrida && r.data !== dia){ dia = r.data; t += '\n' + LINHA_ZAP + '\n🗓️ *' + diaSem(r.data, true).toUpperCase() + ', ' + diaMes(r.data) + '*\n\n'; }
     else t += '\n';
-    t += linhaZap(r, ++n) + '\n';
+    t += linhaZap(r, ++n) + (corrida ? '  ·  ' + diaMes(r.data) : '') + '\n';
   });
   return t + '\n' + LINHA_ZAP + '\n_Congregação ' + CAMP.cong + ' · Campanha Recife_';
 }
@@ -1022,8 +1052,8 @@ function textoSemana(s){
   const lista = DB.registros.filter(r => semanaDe(r.data) === s).sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm - b.criadoEm);
   return listaZap(lista, '📋 *ESTUDOS E REVISITAS · SEMANA ' + s + '*', faixaSem(s) + ' · Congregação ' + CAMP.cong + ' · Campanha Recife');
 }
-function textoLista(lista){
-  return listaZap(lista, '📋 *ESTUDOS E REVISITAS DA CAMPANHA*', lista.length + ' registro' + (lista.length === 1 ? '' : 's') + ' · atualizado em ' + formatBR(hoje()));
+function textoLista(lista, corrida){
+  return listaZap(lista, '📋 *ESTUDOS E REVISITAS DA CAMPANHA*', lista.length + ' registro' + (lista.length === 1 ? '' : 's') + ' · atualizado em ' + formatBR(hoje()), corrida);
 }
 function textoParaIrmao(lista, irmao){
   const n = lista.length;
@@ -1139,8 +1169,8 @@ async function chamarAcessos(corpo){
 }
 async function recarregarMembros(){ try{ APP.membros = chk(await sb.from('estudos_membros').select('user_id,papel,nome,email,login').eq('congregacao_id', CONG).order('nome')) || []; }catch(e){} redesenhar(); }
 function csv(){
-  const col = ['Data', 'Semana', 'Nome', 'Tipo', 'Situação', 'Endereço', 'Referência', 'Telefone', 'Publicação', 'Observações', 'Irmão', 'Voltas', 'Era revisita'];
-  const linhas = DB.registros.slice().sort((a, b) => a.data.localeCompare(b.data)).map(r => [formatBR(r.data), semanaDe(r.data) || '', r.nome, r.tipo === 'estudo' ? 'Estudo' : 'Revisita', ST[r.status].r, r.endereco, r.referencia, formatarTel(r.telefone), r.publicacao, r.obs, r.companheiro, (r.voltas || []).length, r.virouEstudo ? 'Sim' : '']);
+  const col = ['Data', 'Semana', 'Nome', 'Tipo', 'Situação', 'Endereço', 'Referência', 'Telefone', 'Publicação', 'Observações', 'Irmão', 'Voltas', 'Era revisita', 'Convidado que iniciou'];
+  const linhas = DB.registros.slice().sort((a, b) => a.data.localeCompare(b.data)).map(r => [formatBR(r.data), semanaDe(r.data) || '', r.nome, r.tipo === 'estudo' ? 'Estudo' : 'Revisita', ST[r.status].r, r.endereco, r.referencia, formatarTel(r.telefone), r.publicacao, r.obs, r.companheiro, (r.voltas || []).length, r.virouEstudo ? 'Sim' : '', r.convidado]);
   return [col].concat(linhas).map(l => l.map(v => String(v == null ? '' : v).replace(/[\t\n]+/g, ' ')).join('\t')).join('\n');
 }
 
@@ -1214,6 +1244,7 @@ const ROTULOS = [
   [/^(publica[cç][aã]o|pub\.?|publ\.?|material|livro|brochura|usou|usado|usamos|deixamos|deixou)$/, 'publicacao'],
   [/^(companheir[oa]s?|parceir[oa]|acompanhante|irm[aã]o?|quem vai|quem continua|respons[aá]vel|dirigente|publicador[a]?|com quem|continua com|com|irm[aã]o respons[aá]vel)$/, 'companheiro'],
   [/^(data|dia|quando|data da visita|data do contato|data da conversa|visita|visitad[oa] em)$/, 'data'],
+  [/^(convidad[oa]|convidad[oa] da campanha|convidad[oa] que iniciou|iniciad[oa] por|quem iniciou)$/, 'convidado'],
   [/^(tipo|categoria)$/, 'tipo']
 ];
 const RE_TIPO = /^(estudos?(?:\s+b[ií]blicos?)?|eb|revisitas?|rv|retorno)\b\s*(?:n[º°o]?\.?\s*)?(?:\d{1,3}\b)?\s*[:\-–—!.)]*\s*/i;
@@ -1410,6 +1441,7 @@ function extrair(linhas, msg, ctx){
       else if(campo === 'obs') r.obs.push(v);
       else if(campo === 'publicacao'){ r.publicacao = pubDoTexto(v) || v; rotuloPub = true; if(v.length > 40) r.obs.push(v); }
       else if(campo === 'companheiro') r.companheiro = v;
+      else if(campo === 'convidado') r.convidado = v;
       else if(campo === 'data') r.data = dataTexto(v) || r.data;
       else if(campo === 'tipo') r.tipo = /estud|eb/i.test(v) ? 'estudo' : 'revisita';
       return;
@@ -1443,6 +1475,7 @@ function extrair(linhas, msg, ctx){
     else { r.data = hoje(); r.avisos.push(['Sem data: usei hoje', '']); }
   } else if(origemData === 'texto') r.avisos.push(['Data do texto: ' + diaMes(r.data), 'bom']);
   if(!r.tipo && ctx.tipo) r.tipo = ctx.tipo;
+  if(!r.convidado && ctx.convidado) r.convidado = ctx.convidado;
   if(!r.tipo){ r.tipo = 'revisita'; r.avisos.push(['Tipo não escrito: marquei revisita', '']); }
   // Quem continua: "Passei para X" > "saí com X e passei para ela" > rótulo Companheiro > "saí com X" > quem enviou.
   if(q.continua){ r.companheiro = q.continua; r.avisos.push(['Passado para ' + q.continua, 'bom']); }
@@ -1453,7 +1486,7 @@ function extrair(linhas, msg, ctx){
   if(/ e /.test(r.companheiro)){ const partes = r.companheiro.split(' e '); const eu = chaveIrmao(casarIrmao(msg.autor)).split(' ')[0]; const outro = partes.find(p => chaveIrmao(p).split(' ')[0] !== eu); r.avisos.push(['Dois irmãos citados: confira quem continua', '']); r.companheiro = casarIrmao(outro || partes[0]); }
   if(!r.companheiro) r.avisos.push(['Irmão que continua não citado', 'ruim']);
   if(!r.nome){ r.nome = r.endereco ? 'Morador(a) de ' + r.endereco.split(',')[0] : 'Sem nome'; r.avisos.push(['Nome não encontrado', 'ruim']); }
-  r.endereco = r.endereco.replace(/,\s*n[º°o]?\.?\s*\?/gi, '').replace(/\s{2,}/g, ' ').trim(); if(r.endereco) r.endereco = r.endereco[0].toUpperCase() + r.endereco.slice(1);
+  r.endereco = r.endereco.replace(/,\s*n[º°o]?\.?\s*\?/gi, '').replace(/[\s,;.\-–—]*\b(?:tel(?:efone)?|contato|cel(?:ular)?|whats(?:app)?|zap|fone)\b\.?[\s:]*$/i, '').replace(/\s{2,}/g, ' ').trim(); if(r.endereco) r.endereco = r.endereco[0].toUpperCase() + r.endereco.slice(1);
   if(!r.endereco && !r.referencia) r.avisos.push(['Sem endereço', 'ruim']);
   if(!r.telefone) r.avisos.push(['Sem telefone', '']);
   r.obs = r.obs.join('\n');
@@ -1647,8 +1680,15 @@ function analisarTexto(txt){
       while(ls.length){ const d = limparLinha(ls[0]).match(RE_CAB_DATA); if(d && dataTexto(d[1])){ ctx.data = dataTexto(d[1]); ls.shift(); } else break; }
       if(!ls.length) return;
       const l0 = limparLinha(ls[0]);
-      if(ls.length === 1 && RE_CAB_LISTA.test(l0) && !RE_TEL.test(l0) && l0.length > 8 && !/[:]\s*\S/.test(l0.slice(0, 20))){ ctx.tipo = /^estud/i.test(l0) ? 'estudo' : 'revisita'; return; }
-      const r = extrair(ls, msg, { data: ctx.data, tipo: ctx.tipo, inicio: !!b.num });
+      if(ls.length === 1 && RE_CAB_LISTA.test(l0) && !RE_TEL.test(l0) && l0.length > 8 && !/[:]\s*\S/.test(l0.slice(0, 20))){ ctx.tipo = /^estud/i.test(l0) ? 'estudo' : 'revisita';
+        const quem = l0.match(/\b(?:iniciad[oa]s|feit[oa]s|come[cç]ad[oa]s)\s+(?:por|pel[oa])\s+(?:(?:o|a)\s+)?(?:irm[aã]o?\s+)?([^,.;:(\d]+)/i);
+        ctx.convidado = quem ? quem[1].replace(/\s+[-–—].*$/, '').trim() : ''; ctx.numerada = false; if(quem) ctx.data = '';
+        return;
+      }
+      // Acabou a lista numerada e começou outra mensagem ("Nome: ..."): o título não vale mais.
+      if(b.num) ctx.numerada = true;
+      else if(ctx.numerada && /^(nome|data|companheir|boa|bom|ol[aá]|estudo\s*\d|revisita\s*\d)/i.test(l0)) ctx = { data: ctx.data, tipo: '' };
+      const r = extrair(ls, msg, { data: ctx.data, tipo: ctx.tipo, convidado: ctx.convidado, inicio: !!b.num });
       if(!r) return;
       if(r.soObs){
         const ant = res[res.length - 1];
@@ -1687,11 +1727,12 @@ function mostrarAchados(){
   document.getElementById('p1').className = 'passo ok'; document.getElementById('p2').className = 'passo on';
   if(!a.length){ box.innerHTML = '<div class="card vazio"><img src="garca-recorte.webp" alt=""><b>Não encontrei registros nesse texto</b>Confira se colou as mensagens com nome, endereço ou telefone.</div>'; return; }
   box.innerHTML = '<div class="cab-pagina" style="margin-top:8px"><div><h2 style="margin:0">' + a.length + ' registro' + (a.length === 1 ? ' encontrado' : 's encontrados') + '</h2><p class="sub" style="margin:4px 0 0">Confira e corrija o que precisar. Os campos já vêm preenchidos.</p></div><button class="mini-link" type="button" data-acao="marcar-todos">Marcar todos</button></div>' +
-    a.map((r, i) => '<div class="achado surgir' + (r.incluir ? '' : ' fora') + '" style="--i:' + i + '" data-achado="' + i + '"><div class="achado-topo"><label class="check"><input type="checkbox" data-incluir="' + i + '"' + (r.incluir ? ' checked' : '') + '>' + esc(r.nome) + '</label><span class="tag ' + (r.tipo === 'estudo' ? 'tag-estudo' : 'tag-revisita') + '" data-tag-tipo="' + i + '">' + (r.tipo === 'estudo' ? 'Estudo' : 'Revisita') + '</span></div>' +
+    dlConvidados() + a.map((r, i) => '<div class="achado surgir' + (r.incluir ? '' : ' fora') + '" style="--i:' + i + '" data-achado="' + i + '"><div class="achado-topo"><label class="check"><input type="checkbox" data-incluir="' + i + '"' + (r.incluir ? ' checked' : '') + '>' + esc(r.nome) + '</label><span class="tag ' + (r.tipo === 'estudo' ? 'tag-estudo' : 'tag-revisita') + '" data-tag-tipo="' + i + '">' + (r.tipo === 'estudo' ? 'Estudo' : 'Revisita') + '</span></div>' +
       '<div class="avisos">' + r.avisos.map(v => '<span class="av ' + v[1] + '">' + esc(v[0]) + '</span>').join('') + '</div>' +
       '<div class="grade"><div><label>Nome</label><input type="text" data-c="nome" data-i="' + i + '" value="' + esc(r.nome) + '"></div><div class="grade" style="gap:0 10px"><div><label>Tipo</label><select data-c="tipo" data-i="' + i + '"><option value="revisita"' + (r.tipo === 'revisita' ? ' selected' : '') + '>Revisita</option><option value="estudo"' + (r.tipo === 'estudo' ? ' selected' : '') + '>Estudo</option></select></div><div><label>Data</label><input type="date" data-c="data" data-i="' + i + '" value="' + r.data + '"></div></div>' +
       '<div><label>Endereço</label><input type="text" data-c="endereco" data-i="' + i + '" value="' + esc(r.endereco) + '"></div><div><label>Ponto de referência</label><input type="text" data-c="referencia" data-i="' + i + '" value="' + esc(r.referencia) + '"></div>' +
       '<div><label>Telefone</label><input type="tel" data-c="telefone" data-i="' + i + '" value="' + esc(r.telefone ? formatarTel(r.telefone) : '') + '"></div><div><label>Irmão que continua</label><input type="text" list="dl-companheiros" data-c="companheiro" data-i="' + i + '" value="' + esc(r.companheiro) + '"><div class="casa-box" data-casa="' + i + '">' + avisoIrmao(r.companheiro) + '</div></div>' +
+      '<div class="inteiro"><label>Convidado que iniciou</label><input type="text" list="dl-convidados" data-c="convidado" data-i="' + i + '" value="' + esc(r.convidado || '') + '"></div>' +
       '<div><label>Publicação</label><input type="text" list="dl-publicacoes" data-c="publicacao" data-i="' + i + '" value="' + esc(r.publicacao) + '"></div><div><label>Observações</label><textarea data-c="obs" data-i="' + i + '">' + esc(r.obs) + '</textarea></div></div>' +
       '<details class="orig"><summary>Ver o texto original</summary><pre>' + esc(r.original) + '</pre></details></div>').join('') +
     '<div class="barra-imp"><span class="txt" id="imp-qtd"></span><button class="btn" type="button" data-acao="voltar-colar">Voltar</button><button class="btn btn-sol" type="button" data-acao="importar" id="btn-importar">' + icone('check') + 'Importar</button></div>';
@@ -1785,14 +1826,14 @@ document.addEventListener('click', async e => {
     }
     case 'limpar-filtros': APP.f = { q: '', tipo: 'todos', st: 'todos', sem: 0, comp: '' }; redesenhar(); break;
     case 'copiar-lista': {
-      const l = filtrar(DB.registros, APP.f).sort((x, y) => x.data.localeCompare(y.data));
-      copiar(textoLista(l), 'Lista copiada (' + l.length + ').');
+      const l = listaDaTela();
+      copiar(textoLista(l, !ordemPorData()), 'Lista copiada (' + l.length + ').');
       break;
     }
     case 'pdf-formato': fazerPDF(el, el.dataset.f); break;
     case 'pdf-lista': {
-      const l = filtrar(DB.registros, APP.f).sort((x, y) => x.data.localeCompare(y.data) || x.criadoEm - y.criadoEm);
-      baixarPDF(el, l, 'Estudos e revisitas da campanha', 'Congregação ' + CAMP.cong + ' · Campanha Recife · ' + descFiltro(APP.f), 'estudos-e-revisitas-' + hoje() + '.pdf');
+      const l = listaDaTela();
+      baixarPDF(el, l, 'Estudos e revisitas da campanha', 'Congregação ' + CAMP.cong + ' · Campanha Recife · ' + descFiltro(APP.f), 'estudos-e-revisitas-' + hoje() + '.pdf', !ordemPorData());
       break;
     }
     case 'pdf-semana': {
@@ -1846,7 +1887,7 @@ document.addEventListener('click', async e => {
       APP.novos = new Set();
       const veio = { relatorios: [], novo: [] };
       sel.forEach(r => { const nm = casarIrmao(r.companheiro), g = garantirIrmao(r.companheiro); if(g) veio[g].push(nm); });
-      sel.forEach((r, k) => { const id = novoId() + k; APP.novos.add(id); DB.registros.push({ id, data: r.data, nome: r.nome, tipo: r.tipo, endereco: r.endereco, referencia: r.referencia, telefone: digitos(r.telefone), publicacao: r.publicacao, obs: r.obs, companheiro: casarIrmao(r.companheiro), status: r.status || 'novo', voltas: r.voltas || [], virouEstudo: false, origem: 'whatsapp', criadoEm: Date.now() + k }); });
+      sel.forEach((r, k) => { const id = novoId() + k; APP.novos.add(id); DB.registros.push({ id, data: r.data, nome: r.nome, tipo: r.tipo, endereco: r.endereco, referencia: r.referencia, telefone: digitos(r.telefone), publicacao: r.publicacao, obs: r.obs, companheiro: casarIrmao(r.companheiro), convidado: String(r.convidado || '').trim(), status: r.status || 'novo', voltas: r.voltas || [], virouEstudo: false, origem: 'whatsapp', criadoEm: Date.now() + k }); });
       DB.rascunho = ''; APP.achados = []; salvar();
       document.getElementById('p2').className = 'passo ok'; document.getElementById('p3').className = 'passo ok';
       const extra = [veio.relatorios.length ? veio.relatorios.length + ' irmão' + (veio.relatorios.length === 1 ? '' : 's') + ' trazido' + (veio.relatorios.length === 1 ? '' : 's') + ' do Relatórios' : '', veio.novo.length ? veio.novo.length + ' irmão' + (veio.novo.length === 1 ? ' novo cadastrado' : 's novos cadastrados') : ''].filter(Boolean).join(' e ');
@@ -1871,6 +1912,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if(t.id === 'f-sem'){ APP.f.sem = +t.value; redesenhar(); animarItens(document.getElementById('app')); }
+  if(t.id === 'f-ordem'){ APP.ordem = t.value; try{ localStorage.setItem(LS + 'ordem', APP.ordem); }catch(x){} redesenhar(); animarItens(document.querySelector('.regs') || document.body); }
   if(t.id === 'f-comp'){ APP.f.comp = t.value; redesenhar(); animarItens(document.getElementById('app')); }
   if(t.dataset.rel){ t.checked ? APP.rel.marc.add(t.dataset.rel) : APP.rel.marc.delete(t.dataset.rel); botaoRel(); return; }
   if(t.dataset.acessoPapel){
